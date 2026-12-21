@@ -1,35 +1,89 @@
 use chrono::prelude::*;
 use chrono::TimeDelta;
+use chrono::Days;
 
 #[derive(Clone, Copy)]
 enum Season {
     Advent,
+    Ascension,
+    Ash,
     Baptism,
-    Christmas,
+    ChristmasDay,
+    ChristmasSeason,
+    Corpus,
     Default,
-    Easter,
+    EasterDay,
+    EasterSeason,
     Epiphany,
-    Ordinary
+    GoodFriday,
+    HolyFamily,
+    HolySaturday,
+    HolyThursday,
+    King,
+    Lent,
+    Ordinary,
+    PalmSunday,
+    Pentecost,
+    SacredHeart,
+    Trinity,
 }
 
 impl Season {
     fn as_str(self) -> &'static str {
         match self {
             Season::Advent => "Advent",
+            Season::Ascension => "Ascension",
+            Season::Ash => "Ash Wednesday",
             Season::Baptism => "Baptism of the Lord",
-            Season::Christmas => "The Natvity of the Lord (Christmas)",
-            Season::Easter => "Easter Sunday of the Lord's Resurrection",
+            Season::ChristmasDay => "The Nativity of the Lord (Christmas)",
+            Season::ChristmasSeason=> "Christmas",
+            Season::Corpus => "Corpus Christi",
+            Season::EasterDay => "Easter Sunday of the Lord's Resurrection",
+            Season::EasterSeason => "Easter",
             Season::Epiphany => "The Epiphany of the Lord",
+            Season::GoodFriday => "Good Friday",
+            Season::Lent => "Lent",
+            Season::King => "Christ the King",
+            Season::HolyFamily => "Holy Family",
+            Season::HolySaturday=> "Saturday of Holy Week",
+            Season::HolyThursday=> "Thursday of Holy Week",
             Season::Ordinary => "Ordinary Time",
+            Season::PalmSunday => "Palm Sunday",
+            Season::Pentecost => "Pentecost",
+            Season::SacredHeart => "Sacred Heart",
+            Season::Trinity => "Trinity Sunday",
             _ => "I don't know what season it is..."
         }
     }
 
     fn color(self) -> &'static str {
         match self {
-            Season::Advent => "Purple",
-            Season::Baptism | Season::Christmas | Season::Easter | Season::Epiphany => "White",
-            Season::Ordinary => "Green",
+            Season::Advent |
+            Season::Ash |
+            Season::HolySaturday |
+            Season::HolyThursday |
+            Season::Lent
+                => "Violet",
+            Season::Ascension |
+            Season::Baptism |
+            Season::ChristmasDay |
+            Season::ChristmasSeason |
+            Season::Corpus |
+            Season::EasterDay |
+            Season::EasterSeason |
+            Season::Epiphany |
+            Season::HolyFamily |
+            Season::King |
+            Season::SacredHeart |
+            Season::Trinity
+                => "White",
+            Season::Ordinary =>
+                "Green",
+            Season::GoodFriday |
+            Season::PalmSunday |
+            Season::Pentecost
+                =>
+                "Red",
             _ => "Gray"
         }
     }
@@ -72,31 +126,150 @@ fn get_season(date: NaiveDate) -> Season {
         }
     } else if month == 2 {
         // Feb
-        return Season::Ordinary;
+        let ash_wednesday = get_ash_wednesday(get_easter(date.year()));
+
+        if Some(date) < ash_wednesday {
+            return Season::Ordinary
+        } else if ash_wednesday == Some(date) {
+            return Season::Ash;
+        }
+
+        // After ash wednesday
+        return Season::Lent;
     } else if month == 3 {
         // Mar
-        if easter(date.year()) == Some(date) {
-            return Season::Easter;
+        let easter_sun = get_easter(date.year());
+        let ash_wednesday = get_ash_wednesday(easter_sun);
+        let holy_thursday = get_holy_thursday(easter_sun);
+
+        if ash_wednesday > Some(date) {
+            // Before ash wednesday
+            return Season::Ordinary;
+        } else if ash_wednesday == Some(date) {
+            return Season::Ash;
+        } else if ash_wednesday < Some(date) && Some(date) < holy_thursday {
+            // After ash wednesday
+            return Season::Lent;
+        } else if get_palm_sunday(easter_sun) == Some(date) {
+            return Season::PalmSunday;
+        } else if holy_thursday == Some(date) {
+            return Season::HolyThursday;
+        } else if get_good_friday(easter_sun) == Some(date) {
+            return Season::GoodFriday;
+        } else if get_holy_saturday(easter_sun) == Some(date) {
+            return Season::HolySaturday;
+        } else if easter_sun == Some(date) {
+            return Season::EasterDay;
         }
+
+        // After Easter
+        return Season::EasterSeason;
     } else if month == 4 {
         // Apr
-        if easter(date.year()) == Some(date) {
-            return Season::Easter;
+        let easter_sun = get_easter(date.year());
+        if easter_sun > Some(date) {
+            return Season::Lent;
+        } else if get_palm_sunday(easter_sun) == Some(date) {
+            return Season::PalmSunday;
+        } else if get_holy_thursday(easter_sun) == Some(date) {
+            return Season::HolyThursday;
+        } else if get_good_friday(easter_sun) == Some(date) {
+            return Season::GoodFriday;
+        } else if get_holy_saturday(easter_sun) == Some(date) {
+            return Season::HolySaturday;
+        } else if get_easter(date.year()) == Some(date) {
+            return Season::EasterDay;
         }
+
+        // After Easter
+        return Season::EasterSeason;
+    } else if month == 5 | 6 {
+        // May and June
+        let easter_sun = get_easter(date.year());
+        let pentecost = get_pentecost(easter_sun);
+
+        if pentecost > Some(date) {
+            if easter_sun.expect("Easter").checked_add_days(Days::new(42)) == Some(date) {
+                // Exception for Ascension
+                return Season::Ascension;
+            }
+            return Season::EasterSeason;
+        } else if pentecost == Some(date) {
+            return Season::Pentecost;
+        }
+
+        if easter_sun.expect("Easter").checked_add_days(Days::new(56)) == Some(date) {
+            // Exception for Trinity Sunday
+            return Season::Trinity;
+        }
+
+        if easter_sun.expect("Easter").checked_add_days(Days::new(63)) == Some(date) {
+            // Exception for Corpus Christi
+            return Season::Corpus;
+        }
+
+        if easter_sun.expect("Easter").checked_add_days(Days::new(68)) == Some(date) {
+            // Exception for Corpus Christi
+            return Season::SacredHeart;
+        }
+
+        // After Pentecost
+        return Season::Ordinary;
+    } else if month == 7 | 8 | 9 | 10 {
+        // July, August, September, October
+        return Season::Ordinary;
+    } else if month == 11 {
+        // Nov
+        let start_of_advent = get_start_of_advent(year);
+        if day == start_of_advent - 7 {
+            return Season::King;
+        } else if day >= start_of_advent {
+            return Season::Advent;
+        }
+        return Season::Ordinary;
     } else if month == 12 {
         //Dec
-        if day == 25 {
-            return Season::Christmas;
-        } else if day > 25 {
+        if day < 3 && day < get_start_of_advent(year){
+            return Season::Ordinary;
+        }
+        if day < 25 {
             return Season::Advent;
+        }
+        else if day == 25 {
+            return Season::ChristmasDay;
+        } else if day > 25 {
+            if (weekday == Weekday::Sun) | (day == 30 && weekday == Weekday::Fri) {
+                return Season::HolyFamily;
+            }
+            return Season::ChristmasSeason;
         }
     }
 
     return Season::Default;
 }
 
+fn get_ash_wednesday(easter_sun: Option<NaiveDate>) -> Option<NaiveDate> {
+    return easter_sun.expect("Easter should exist").checked_sub_days(Days::new(46));
+}
+
+fn get_palm_sunday(easter_sun: Option<NaiveDate>) -> Option<NaiveDate> {
+    return easter_sun.expect("Easter should exist").checked_sub_days(Days::new(7));
+}
+
+fn get_holy_thursday(easter_sun: Option<NaiveDate>) -> Option<NaiveDate> {
+    return easter_sun.expect("Easter should exist").checked_sub_days(Days::new(3));
+}
+
+fn get_good_friday(easter_sun: Option<NaiveDate>) -> Option<NaiveDate> {
+    return easter_sun.expect("Easter should exist").checked_sub_days(Days::new(2));
+}
+
+fn get_holy_saturday(easter_sun: Option<NaiveDate>) -> Option<NaiveDate> {
+    return easter_sun.expect("Easter should exist").checked_sub_days(Days::new(1));
+}
+
 // Gregorian Easter Sunday. Valid for years >= 1583.
-fn easter(year: i32) -> Option<NaiveDate> {
+fn get_easter(year: i32) -> Option<NaiveDate> {
     let a = year % 19;
     let b = year / 100;
     let g = (b - (b + 8) / 25 + 1) / 3;
@@ -107,4 +280,28 @@ fn easter(year: i32) -> Option<NaiveDate> {
     let to_sunday = 7 - full_moon.weekday().num_days_from_sunday();
 
     Some(full_moon + TimeDelta::days(to_sunday.into()))
+}
+
+fn get_pentecost(easter_sun: Option<NaiveDate>) -> Option<NaiveDate> {
+    return easter_sun.expect("Easter should exist").checked_add_days(Days::new(49));
+}
+
+fn get_start_of_advent(year:i32) -> u32 {
+    let dates: [NaiveDate; 7] = [
+        NaiveDate::from_ymd_opt(year, 11, 27).expect("date exists"),
+        NaiveDate::from_ymd_opt(year, 11, 28).expect("date exists"),
+        NaiveDate::from_ymd_opt(year, 11, 29).expect("date exists"),
+        NaiveDate::from_ymd_opt(year, 11, 30).expect("date exists"),
+        NaiveDate::from_ymd_opt(year, 12, 1).expect("date exists"),
+        NaiveDate::from_ymd_opt(year, 12, 2).expect("date exists"),
+        NaiveDate::from_ymd_opt(year, 12, 3).expect("date exists"),
+    ];
+
+    for date in dates {
+        if date.weekday() == Weekday::Sun {
+            return date.day();
+        }
+    }
+
+    return 0;
 }
