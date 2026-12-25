@@ -2,7 +2,7 @@ use chrono::prelude::*;
 use chrono::TimeDelta;
 use chrono::Days;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Season {
     Advent,
     Ascension,
@@ -106,18 +106,24 @@ fn get_season(date: NaiveDate) -> Season {
 
     if month == 1 {
         // Jan
+
+        let date_of_first_sunday = NaiveDate::from_weekday_of_month_opt(year, 1, Weekday::Sun, 1)
+            .expect("A Sunday exists in Jan.")
+            .day();
+
+        let baptism_is_monday = matches!(date_of_first_sunday, 1 | 7);
+
         if day == 1 {
             return Season::Advent;
         } else if day >= 2 && day <= 8 {
             if weekday == Weekday::Sun {
                 return Season::Epiphany;
+            } else if baptism_is_monday && day == 8 {
+                return Season::Baptism
+            } else {
+                return Season::ChristmasSeason;
             }
         } else {
-            let date_of_first_sunday = NaiveDate::from_weekday_of_month_opt(year, 1, Weekday::Sun, 1)
-                .expect("A Sunday exists in Jan.")
-                .day();
-            let baptism_is_monday = matches!(date_of_first_sunday, 1 | 7);
-
             if baptism_is_monday && weekday == Weekday::Mon && matches!(day, 8 | 9) {
                 return Season::Baptism;
             } else if baptism_is_monday && day > 8 {
@@ -183,7 +189,7 @@ fn get_season(date: NaiveDate) -> Season {
 
         // After Easter
         return Season::EasterSeason;
-    } else if month == 5 | 6 {
+    } else if month == 5 || month == 6 {
         // May and June
         let easter_sun = get_easter(date.year());
         let pentecost = get_pentecost(easter_sun);
@@ -215,7 +221,7 @@ fn get_season(date: NaiveDate) -> Season {
 
         // After Pentecost
         return Season::Ordinary;
-    } else if month == 7 | 8 | 9 | 10 {
+    } else if month == 7 || month == 8 || month == 9 || month == 10 {
         // July, August, September, October
         return Season::Ordinary;
     } else if month == 11 {
