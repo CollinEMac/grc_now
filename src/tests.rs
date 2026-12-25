@@ -119,3 +119,57 @@ fn test_get_season_jun_12() {
         Season::Ordinary
     );
 }
+
+#[test]
+fn test_get_season_feb_13() {
+    let season = get_season(NaiveDate::from_ymd_opt(1992, 2, 13).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::Ordinary
+    );
+}
+
+#[test]
+fn test_get_season_aug_6() {
+    let season = get_season(NaiveDate::from_ymd_opt(1989, 8, 6).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::Ordinary
+    );
+}
+
+#[test]
+fn test_get_season_jul_26() {
+    let season = get_season(NaiveDate::from_ymd_opt(2020, 7, 26).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::Ordinary
+    );
+}
+
+#[test]
+fn test_get_season_nov_30() {
+    let season = get_season(NaiveDate::from_ymd_opt(2020, 11, 30).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::Advent
+    );
+}
+
+#[test]
+fn test_get_season_apr_15() {
+    let season = get_season(NaiveDate::from_ymd_opt(2020, 4, 15).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::EasterSeason
+    );
+}
+
+#[test]
+fn test_get_season_apr_1() {
+    let season = get_season(NaiveDate::from_ymd_opt(2020, 4, 1).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::Lent
+    );
+}
