@@ -173,3 +173,12 @@ fn test_get_season_apr_1() {
         Season::Lent
     );
 }
+
+#[test]
+fn test_get_season_jan_20() {
+    let season = get_season(NaiveDate::from_ymd_opt(2020, 1, 20).expect("Should have gotten a date"));
+    assert_eq!(
+        season,
+        Season::Ordinary
+    );
+}

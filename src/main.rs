@@ -126,10 +126,11 @@ fn get_season(date: NaiveDate) -> Season {
         } else {
             if baptism_is_monday && weekday == Weekday::Mon && matches!(day, 8 | 9) {
                 return Season::Baptism;
-            } else if baptism_is_monday && day > 8 {
-                return Season::Ordinary;
             }
         }
+
+        // After baptism
+        return Season::Ordinary;
     } else if month == 2 {
         // Feb
         let ash_wednesday = get_ash_wednesday(get_easter(date.year()));
@@ -247,8 +248,8 @@ fn get_season(date: NaiveDate) -> Season {
             if (weekday == Weekday::Sun) | (day == 30 && weekday == Weekday::Fri) {
                 return Season::HolyFamily;
             }
-            return Season::ChristmasSeason;
         }
+        return Season::ChristmasSeason;
     }
 
     return Season::Default;
