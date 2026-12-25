@@ -305,3 +305,6 @@ fn get_start_of_advent(year:i32) -> u32 {
 
     return 0;
 }
+
+#[cfg(test)]
+mod tests;
